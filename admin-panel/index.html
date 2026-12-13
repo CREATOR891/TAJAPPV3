@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TAJ ADMIN</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f33;--panel2:#142943;--line:#244360;--blue:#168cff;--cyan:#37d8e8;--muted:#9db2c9;--text:#edf7ff;--red:#ff657a;--green:#38d6a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#12345a 0,transparent 38%),var(--bg);color:var(--text);font:15px Inter,system-ui,Segoe UI,Arial,sans-serif}
+button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;color:white;background:linear-gradient(120deg,var(--blue),#1764d7);font-weight:650}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#203b59}.danger{background:#8e3048}.good{background:#087e70}
+.wrap{max-width:1180px;margin:auto;padding:26px 18px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#1b8fff,#35e0df);display:grid;place-items:center;font-weight:900;color:#031528;font-size:21px;box-shadow:0 0 30px #168cff55}.brand h1{font-size:21px;margin:0}.brand p{margin:3px 0 0;color:var(--muted);font-size:12px;letter-spacing:2px}
+.panel{background:#0d1b2cdd;border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 60px #0004}.login{max-width:420px;margin:9vh auto}.field{width:100%;padding:13px 14px;margin:7px 0 14px;background:#081625;border:1px solid var(--line);border-radius:11px;color:var(--text);outline:none}.field:focus{border-color:var(--cyan)}label{color:var(--muted);font-size:13px}.muted{color:var(--muted)}.hidden{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.tabs button{background:#132943;border:1px solid var(--line)}.tabs button.active{background:linear-gradient(120deg,#087fe8,#087eaa);border-color:#3bc8ef}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px}.item{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}.photos{display:flex;gap:5px;overflow:auto;background:#081625}.photos img{width:100%;height:190px;object-fit:cover;flex:0 0 100%}.body{padding:16px}.body h3{margin:0 0 8px}.meta{font-size:12px;color:var(--muted);margin:7px 0}.price{font-size:18px;font-weight:800;color:var(--cyan);margin:9px 0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.note{min-height:70px;resize:vertical}.status{display:inline-block;border-radius:99px;padding:5px 9px;background:#233c56;color:#cbe6ff;font-size:11px}
+.empty{padding:35px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px}.error{color:#ff91a0;margin:12px 0;white-space:pre-wrap}.stats{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}.stat{padding:13px 17px;border:1px solid var(--line);border-radius:14px;background:#10243a;min-width:130px}.stat b{display:block;font-size:23px;color:var(--cyan)}.stat span{font-size:12px;color:var(--muted)}
+@media(max-width:560px){.wrap{padding:16px 12px}.panel{padding:17px}.top{align-items:flex-start}.brand h1{font-size:18px}}
+</style></head>
+<body><main class="wrap">
+<header class="brand"><div class="logo">T</div><div><h1>TAJ ADMIN</h1><p>ПАНЕЛЬ МОДЕРАЦИИ</p></div></header>
+<section id="login" class="panel login"><h2>Вход администратора</h2><p class="muted">Войдите через аккаунт TAJ APP. Доступ проверяется серверными правилами Supabase.</p>
+<label>Email</label><input id="email" class="field" type="email" autocomplete="username" placeholder="admin@example.com">
+<label>Пароль</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="Пароль аккаунта">
+<button id="loginBtn" style="width:100%">Войти в панель</button><div id="loginError" class="error"></div>
+</section>
+<section id="app" class="hidden">
+<div class="top panel"><div><b id="who"></b><div class="muted" style="font-size:12px">Подключено к TAJ APP • защищённый доступ по RLS</div></div><button id="logout" class="secondary">Выйти</button></div>
+<div class="stats"><div class="stat"><b id="pendingCount">—</b><span>На проверке</span></div><div class="stat"><b id="reportsCount">—</b><span>Жалобы</span></div><div class="stat"><b id="ticketsCount">—</b><span>Обращения</span></div></div>
+<nav class="tabs"><button data-tab="listings" class="active">Объявления</button><button data-tab="reports">Жалобы</button><button data-tab="tickets">Поддержка</button><button data-tab="history">История</button></nav>
+<div id="content"><div class="empty">Загрузка…</div></div><div id="appError" class="error"></div>
+</section></main>
+<script>
+const SUPABASE_URL='https://fitgnxasgqezbffwibcg.supabase.co';
+const SUPABASE_KEY='sb_publishable_Zv9PYiSYIwwLzStYoCk2wA_0Yockep5';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);let currentTab='listings';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date=s=>s?new Date(s).toLocaleString('ru-RU'):'—';
+function photoUrl(path){return SUPABASE_URL+'/storage/v1/object/public/place-images/'+String(path).split('/').map(encodeURIComponent).join('/')}
+function showError(e){$('appError').textContent=e?.message||String(e)}
+async function sessionCheck(){const {data:{session}}=await db.auth.getSession();if(session)await enter(session.user)}
+async function enter(user){$('login').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=user.email||'Администратор';await refreshAll()}
+$('loginBtn').onclick=async()=>{ $('loginError').textContent='';const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){$('loginError').textContent=error.message;return}await enter(data.user)};
+$('logout').onclick=async()=>{await db.auth.signOut();$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value=''};
+db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){$('app').classList.add('hidden');$('login').classList.remove('hidden')}});
+async function queryCount(table,filters=[]){let q=db.from(table).select('id',{count:'exact',head:true});for(const [k,v] of filters)q=q.eq(k,v);const {count,error}=await q;if(error)throw error;return count||0}
+async function refreshAll(){ $('appError').textContent='';try{$('pendingCount').textContent=await queryCount('market_listings',[['status','pending']]);$('reportsCount').textContent=await queryCount('user_reports',[['status','open']]);$('ticketsCount').textContent=await queryCount('support_tickets',[['status','open']]);await loadTab(currentTab)}catch(e){showError(e)}}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));currentTab=b.dataset.tab;loadTab(currentTab).catch(showError)});
+function empty(msg){$('content').innerHTML='<div class="empty">'+esc(msg)+'</div>'}
+async function loadTab(tab){$('appError').textContent='';empty('Загружаю…');
+ if(tab==='listings'||tab==='history'){let q=db.from('market_listings').select('*').order(tab==='history'?'reviewed_at':'created_at',{ascending:false}).limit(100);q=tab==='listings'?q.eq('status','pending'):q.in('status',['approved','rejected']);const {data,error}=await q;if(error)throw error;if(!data?.length)return empty(tab==='listings'?'Новых объявлений пока нет.':'История пока пуста.');
+ $('content').innerHTML='<div class="grid">'+data.map(x=>'<article class="item">'+(x.image_paths?.length?'<div class="photos">'+x.image_paths.map(p=>'<img loading="lazy" src="'+esc(photoUrl(p))+'" alt="Фото объявления">').join('')+'</div>':'')+'<div class="body"><span class="status">'+esc(x.status)+'</span><h3>'+esc(x.title)+'</h3><div class="price">'+esc(x.price)+' '+esc(x.currency)+'</div><p>'+esc(x.description)+'</p><div class="meta">Категория: '+esc(x.category)+'<br>Телефон: '+esc(x.phone)+'<br>Продавец ID: '+esc(x.seller_id)+'<br>Создано: '+date(x.created_at)+'</div>'+(x.moderation_note?'<p class="muted">Причина: '+esc(x.moderation_note)+'</p>':'')+(tab==='listings'?'<label>Комментарий / причина отклонения</label><textarea class="field note" id="note-'+x.id+'" placeholder="Укажите причину, если отклоняете"></textarea><div class="actions"><button class="good" onclick="decide(\''+x.id+'\',\'approved\')">Одобрить</button><button class="danger" onclick="decide(\''+x.id+'\',\'rejected\')">Отклонить</button></div>':'')+'</div></article>').join('')+'</div>';return}
+ if(tab==='reports'){const {data,error}=await db.from('user_reports').select('*').order('created_at',{ascending:false}).limit(100);if(error)throw error;if(!data?.length)return empty('Жалоб пока нет.');$('content').innerHTML='<div class="grid">'+data.map(x=>'<article class="item"><div class="body"><span class="status">'+esc(x.status)+'</span><h3>'+esc(x.reason)+'</h3><p>'+esc(x.details)+'</p><div class="meta">Тип: '+esc(x.target_type)+'<br>Объект: '+esc(x.target_id)+'<br>Отправитель: '+esc(x.reporter_id)+'<br>На пользователя: '+esc(x.reported_user_id)+'<br>'+date(x.created_at)+'</div><div class="actions"><button class="good" onclick="reviewReport(\''+x.id+'\')">Отметить рассмотренной</button></div></div></article>').join('')+'</div>';return}
+ if(tab==='tickets'){const {data,error}=await db.from('support_tickets').select('*').order('created_at',{ascending:false}).limit(100);if(error)throw error;if(!data?.length)return empty('Обращений пока нет.');$('content').innerHTML='<div class="grid">'+data.map(x=>'<article class="item"><div class="body"><span class="status">'+esc(x.status)+'</span><h3>'+esc(x.subject)+'</h3><p>'+esc(x.message)+'</p><div class="meta">Категория: '+esc(x.category)+'<br>Email: '+esc(x.contact_email)+'<br>Пользователь: '+esc(x.user_id)+'<br>'+date(x.created_at)+'</div><div class="actions"><button class="good" onclick="closeTicket(\''+x.id+'\')">Закрыть обращение</button></div></div></article>').join('')+'</div>'}
+}
+window.decide=async(id,status)=>{let note=$('note-'+id)?.value?.trim()||null;if(status==='rejected'&&!note){alert('Укажи причину отклонения.');return}const {data:{user}}=await db.auth.getUser();const {error}=await db.from('market_listings').update({status,moderation_note:note,reviewed_at:new Date().toISOString(),reviewed_by:user.id}).eq('id',id);if(error){showError(error);return}await refreshAll()};
+window.reviewReport=async id=>{const {data:{user}}=await db.auth.getUser();const {error}=await db.from('user_reports').update({status:'reviewed',reviewed_at:new Date().toISOString(),reviewed_by:user.id}).eq('id',id);if(error){showError(error);return}await refreshAll()};
+window.closeTicket=async id=>{const {error}=await db.from('support_tickets').update({status:'closed'}).eq('id',id);if(error){showError(error);return}await refreshAll()};
+sessionCheck().catch(showError);
+</script></body></html>
