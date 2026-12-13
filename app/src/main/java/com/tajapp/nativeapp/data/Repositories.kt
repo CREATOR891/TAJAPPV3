@@ -38,6 +38,13 @@ class ProfileRepository {
     suspend fun profile(userId: String): Profile? =
         client.from("profiles").select { filter { eq("id", userId) } }.decodeSingleOrNull<Profile>()
 
+    suspend fun updateAccountDetails(userId: String, accountType: String, details: JsonObject) {
+        client.from("profiles").update({
+            set("account_type", accountType)
+            set("onboarding_details", details)
+        }) { filter { eq("id", userId) } }
+    }
+
     suspend fun saveOnboarding(userId: String, phone: String, cityId: String, accountType: String, details: JsonObject) {
         client.from("profiles").update({
             set("phone_number", phone)
