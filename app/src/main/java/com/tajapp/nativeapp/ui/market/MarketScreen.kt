@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import androidx.navigation.NavHostController
 import com.tajapp.nativeapp.AppViewModel
 import com.tajapp.nativeapp.core.BackBar
@@ -196,6 +200,13 @@ fun MarketScreen(vm: AppViewModel, nav: NavHostController) {
             } else {
                 items(listings, key = { it.id }) { item ->
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.card).padding(15.dp)) {
+                        if (item.imagePaths.isNotEmpty()) {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                item.imagePaths.take(4).forEach { path ->
+                                    AsyncImage(model = Supa.client.storage.from("place-images").publicUrl(path), contentDescription = "Фото объявления", modifier = Modifier.size(112.dp).clip(RoundedCornerShape(12.dp)))
+                                }
+                            }
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(item.title, color = c.text, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             Text(if (item.status == "pending") "На проверке" else "Опубликовано", color = c.accentText, fontSize = 11.sp)
