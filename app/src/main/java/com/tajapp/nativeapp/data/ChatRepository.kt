@@ -31,6 +31,13 @@ data class ChatSummary(
 )
 
 @Serializable
+data class NewChatMessage(
+    @SerialName("conversation_id") val conversationId: String,
+    @SerialName("sender_id") val senderId: String,
+    val body: String
+)
+
+@Serializable
 data class ChatMessage(
     val id: String? = null,
     @SerialName("conversation_id") val conversationId: String,
@@ -59,7 +66,7 @@ class ChatRepository {
 
     suspend fun sendMessage(conversationId: String, senderId: String, body: String) {
         client.from("messages").insert(
-            ChatMessage(conversationId = conversationId, senderId = senderId, body = body.trim())
+            NewChatMessage(conversationId = conversationId, senderId = senderId, body = body.trim())
         )
     }
 }
