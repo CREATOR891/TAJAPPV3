@@ -30,7 +30,9 @@ data class Place(
     val title: String,
     val module: String,
     val description: String? = null,
-    val address: String? = null
+    val address: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
 
 enum class AccountType(val key: String, val label: String) {
