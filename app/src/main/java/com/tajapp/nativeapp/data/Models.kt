@@ -16,7 +16,7 @@ data class Profile(
     val email: String? = null,
     @SerialName("phone_number") val phone: String? = null,
     @SerialName("selected_city_id") val cityId: String? = null,
-    @SerialName("account_type") val accountType: String = "resident",
+    @SerialName("account_type") val accountType: String = "personal",
     @SerialName("onboarding_completed") val onboardingCompleted: Boolean = false
 )
 
@@ -30,9 +30,9 @@ data class Place(
 )
 
 enum class AccountType(val key: String, val label: String) {
-    RESIDENT("resident", "Житель"),
-    TAXI("taxi_driver", "Таксист"),
+    RESIDENT("personal", "Житель"),
+    TAXI("driver", "Таксист"),
     COURIER("courier", "Курьер"),
     SELLER("seller", "Продавец"),
-    MASTER("master", "Мастер")
+    MASTER("specialist", "Мастер")
 }
