@@ -38,6 +38,7 @@ import com.tajapp.nativeapp.ui.onboarding.OnboardingScreen
 import com.tajapp.nativeapp.ui.profile.ProfileScreen
 import com.tajapp.nativeapp.ui.report.ReportScreen
 import com.tajapp.nativeapp.ui.notifications.NotificationsScreen
+import com.tajapp.nativeapp.ui.market.MarketScreen
 
 fun soonRoute(title: String) = "soon/" + Uri.encode(title)
 
@@ -89,11 +90,12 @@ fun TajApp(vm: AppViewModel = viewModel()) {
                     )
                 }
                 composable("home") {
-                    HomeScreen(vm, nav, onOpenSection = { nav.navigate(soonRoute(it)) })
+                    HomeScreen(vm, nav, onOpenSection = { if (it == "TAJ MARKET" || it == "MARKET") nav.navigate("market") else nav.navigate(soonRoute(it)) })
                 }
                 composable("map") { MapScreen(vm, nav) }
                 composable("reports") { ReportScreen(onBack = { nav.popBackStack() }) }
                 composable("notifications") { NotificationsScreen(onBack = { nav.popBackStack() }) }
+                composable("market") { MarketScreen(vm, nav) }
                 composable("chats") {
                     ChatScreen(null, "Сообщения", onBack = { nav.popBackStack() }, onOpenChat = { id, title -> nav.navigate("chat/$id/${Uri.encode(title)}") })
                 }
