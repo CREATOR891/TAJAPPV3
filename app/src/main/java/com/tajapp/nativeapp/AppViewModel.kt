@@ -138,7 +138,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         runCatching {
             val json = buildJsonObject { details.forEach { (k, v) -> put(k, v.trim()) } }
             profiles.saveOnboarding(id, phone.trim(), city, accountType.key, json)
-            profile = profiles.profile(id)
+            val savedProfile = profiles.profile(id)
+            check(savedProfile?.onboardingCompleted == true) {
+                "The profile update returned without completing onboarding"
+            }
+            profile = savedProfile
         }.onSuccess { signedIn = true }
             .onFailure { error = "Вход выполнен, но профиль не сохранился. Нажмите ещё раз." }
         busy = false
