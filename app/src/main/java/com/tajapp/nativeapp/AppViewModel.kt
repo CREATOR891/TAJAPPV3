@@ -179,6 +179,42 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---- home / profile data ----
     var profile by mutableStateOf<Profile?>(null)
         private set
+    var profileEditBusy by mutableStateOf(false)
+        private set
+    var profileEditError by mutableStateOf<String?>(null)
+        private set
+    var profileEditSaved by mutableStateOf(false)
+        private set
+
+    fun updateProfileRoleAndStatus(type: AccountType, status: String) {
+        if (profileEditBusy) return
+        viewModelScope.launch {
+            profileEditBusy = true
+            profileEditError = null
+            profileEditSaved = false
+            val id = auth.userId()
+            if (id == null) {
+                profileEditError = "Сессия завершилась. Войдите в аккаунт ещё раз."
+                profileEditBusy = false
+                return@launch
+            }
+            runCatching {
+                val current = profile ?: profiles.profile(id)
+                val merged = buildJsonObject {
+                    current?.onboardingDetails?.forEach { (key, value) -> put(key, value) }
+                    put("status_text", status.trim())
+                }
+                profiles.updateAccountDetails(id, type.key, merged)
+                profiles.profile(id) ?: error("Не удалось загрузить обновлённый профиль")
+            }.onSuccess {
+                profile = it
+                profileEditSaved = true
+            }.onFailure {
+                profileEditError = it.message ?: "Не удалось сохранить изменения. Попробуйте ещё раз."
+            }
+            profileEditBusy = false
+        }
+    }
     var placesList by mutableStateOf<List<Place>>(emptyList())
         private set
     var placesLoaded by mutableStateOf(false)
