@@ -227,7 +227,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             if (cities.isEmpty()) runCatching { profiles.cities() }.onSuccess { cities = it.sortedBy { c -> c.nameRu } }
             val id = auth.userId()
-            if (profile == null && id != null) runCatching { profiles.profile(id) }.onSuccess { profile = it }
+            if (id != null) runCatching { profiles.profile(id) }.onSuccess { profile = it }
             val city = profile?.cityId ?: cityId
             if (city != null) {
                 runCatching { places.inCity(city) }.onSuccess { placesList = it; placesLoaded = true }
