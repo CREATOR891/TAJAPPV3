@@ -90,7 +90,7 @@ private fun stepsFor(role: AccountType): List<Step> = buildList {
 }
 
 @Composable
-fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit) {
+fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit, onLogin: () -> Unit) {
     val c = LocalTaj.current
     LaunchedEffect(Unit) { vm.loadCities() }
     val steps = stepsFor(vm.accountType)
@@ -150,12 +150,18 @@ fun OnboardingScreen(vm: AppViewModel, onDone: () -> Unit) {
             }
         }
 
-        Box(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
+        Column(
+            Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             TajButton(
                 text = if (index == steps.lastIndex) "Продолжить к входу" else "Далее",
                 onClick = { if (index == steps.lastIndex) onDone() else index += 1 },
                 enabled = valid
             )
+            TextButton(onClick = onLogin) {
+                Text("Уже есть аккаунт? Войти", color = c.accentText, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
