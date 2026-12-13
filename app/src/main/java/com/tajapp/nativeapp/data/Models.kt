@@ -15,6 +15,8 @@ data class City(
 data class Profile(
     val id: String,
     val email: String? = null,
+    @SerialName("full_name") val fullName: String? = null,
+    @SerialName("avatar_path") val avatarPath: String? = null,
     @SerialName("phone_number") val phone: String? = null,
     @SerialName("selected_city_id") val cityId: String? = null,
     @SerialName("account_type") val accountType: String = "personal",
