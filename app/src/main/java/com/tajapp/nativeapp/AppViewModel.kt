@@ -186,7 +186,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var profileEditSaved by mutableStateOf(false)
         private set
 
-    fun updateProfileRoleAndStatus(type: AccountType, status: String) {
+    fun updateProfileRoleAndStatus(type: AccountType, status: String, fullName: String) {
         if (profileEditBusy) return
         viewModelScope.launch {
             profileEditBusy = true
@@ -204,7 +204,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     current?.onboardingDetails?.forEach { (key, value) -> put(key, value) }
                     put("status_text", status.trim())
                 }
-                profiles.updateAccountDetails(id, type.key, merged)
+                profiles.updateAccountDetails(id, fullName.trim(), type.key, merged)
                 profiles.profile(id) ?: error("Не удалось загрузить обновлённый профиль")
             }.onSuccess {
                 profile = it
