@@ -133,18 +133,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun saveProfileAndFinish() {
         val id = auth.userId()
-        val city = cityId
-        if (id == null || city == null) { error = "Не удалось войти. Попробуйте ещё раз."; busy = false; return }
+        if (id == null) {
+            error = "Не удалось определить аккаунт. Войдите ещё раз."
+            busy = false
+            return
+        }
         runCatching {
+            // A returning user may open Login directly. Restore the city already saved
+            // in their profile instead of relying only on the onboarding screen state.
+            val existingProfile = profiles.profile(id)
+            val city = cityId ?: existingProfile?.cityId
+            check(!city.isNullOrBlank()) {
+                "Не выбран город. Нажмите стрелку назад и выберите свой город."
+            }
             val json = buildJsonObject { details.forEach { (k, v) -> put(k, v.trim()) } }
             profiles.saveOnboarding(id, phone.trim(), city, accountType.key, json)
             val savedProfile = profiles.profile(id)
             check(savedProfile?.onboardingCompleted == true) {
-                "The profile update returned without completing onboarding"
+                "Не удалось подтвердить сохранение профиля."
             }
             profile = savedProfile
         }.onSuccess { signedIn = true }
-            .onFailure { error = "Вход выполнен, но профиль не сохранился. Нажмите ещё раз." }
+            .onFailure { error = it.message ?: "Не удалось сохранить профиль. Попробуйте ещё раз." }
         busy = false
     }
 
