@@ -77,7 +77,7 @@ fun TajApp(vm: AppViewModel = viewModel()) {
                 popExitTransition = { fadeOut(tween(220)) + androidx.compose.animation.slideOutHorizontally(tween(300)) { it / 14 } }
             ) {
                 composable("intro") { IntroScreen(onFinished = { introDone = true }) }
-                composable("onboarding") { OnboardingScreen(vm, onDone = { nav.navigate("login") }) }
+                composable("onboarding") { OnboardingScreen(vm, onDone = { nav.navigate("login") }, onLogin = { nav.navigate("login") }) }
                 composable("login") {
                     LoginScreen(
                         vm,
