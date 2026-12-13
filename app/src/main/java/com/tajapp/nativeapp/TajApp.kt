@@ -36,6 +36,7 @@ import com.tajapp.nativeapp.ui.intro.IntroScreen
 import com.tajapp.nativeapp.ui.map.MapScreen
 import com.tajapp.nativeapp.ui.onboarding.OnboardingScreen
 import com.tajapp.nativeapp.ui.profile.ProfileScreen
+import com.tajapp.nativeapp.ui.report.ReportScreen
 
 fun soonRoute(title: String) = "soon/" + Uri.encode(title)
 
@@ -90,6 +91,7 @@ fun TajApp(vm: AppViewModel = viewModel()) {
                     HomeScreen(vm, nav, onOpenSection = { nav.navigate(soonRoute(it)) })
                 }
                 composable("map") { MapScreen(vm, nav) }
+                composable("reports") { ReportScreen(onBack = { nav.popBackStack() }) }
                 composable("chats") {
                     ChatScreen(null, "Сообщения", onBack = { nav.popBackStack() }, onOpenChat = { id, title -> nav.navigate("chat/$id/${Uri.encode(title)}") })
                 }
