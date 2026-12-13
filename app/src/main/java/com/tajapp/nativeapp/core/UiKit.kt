@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.composed
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -87,7 +88,7 @@ fun TajLogo(size: Dp, modifier: Modifier = Modifier) {
 fun Modifier.tajClickable(onClick: () -> Unit): Modifier = composed2(onClick)
 
 private fun Modifier.composed2(onClick: () -> Unit): Modifier =
-    androidx.compose.ui.composed {
+    composed {
         val source = remember { MutableInteractionSource() }
         val pressed by source.collectIsPressedAsState()
         val scale by animateFloatAsState(if (pressed) 0.95f else 1f, tween(120), label = "press")
