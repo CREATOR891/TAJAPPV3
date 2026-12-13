@@ -1,13 +1,17 @@
 package com.tajapp.nativeapp.ui.map
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -20,11 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -32,8 +36,10 @@ import androidx.navigation.NavHostController
 import com.tajapp.nativeapp.AppViewModel
 import com.tajapp.nativeapp.BuildConfig
 import com.tajapp.nativeapp.core.LocalTaj
+import com.tajapp.nativeapp.data.Place
 import com.tajapp.nativeapp.ui.home.TajBottomBar
 import org.maplibre.android.MapLibre
+import org.maplibre.android.annotations.MarkerOptions
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -41,7 +47,6 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
-/** City centres (latitude, longitude). Later these belong in the database. */
 private val cityCenters = mapOf(
     "Куляб" to LatLng(37.9114, 69.7840),
     "Душанбе" to LatLng(38.5598, 68.7870),
@@ -51,11 +56,6 @@ private val cityCenters = mapOf(
     "Истаравшан" to LatLng(39.9139, 69.0033)
 )
 
-/**
- * OpenStreetMap raster style used when MAP_STYLE_URL is not configured.
- * The public OSM tile server is meant for light use only: for a released app, set MAP_STYLE_URL
- * to a tile provider or your own tile server.
- */
 private const val FALLBACK_STYLE = """
 {"version":8,"sources":{"osm":{"type":"raster","tiles":["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],"tileSize":256,"maxzoom":19,"attribution":"© OpenStreetMap contributors"}},"layers":[{"id":"osm","type":"raster","source":"osm"}]}
 """
@@ -65,16 +65,55 @@ fun MapScreen(vm: AppViewModel, nav: NavHostController) {
     val c = LocalTaj.current
     val cityName = vm.cityName
     LaunchedEffect(Unit) { vm.loadHome() }
-    val center = cityCenters[cityName] ?: cityCenters.getValue("Куляб")
+    val defaultCenter = cityCenters[cityName] ?: cityCenters.getValue("Куляб")
+    var query by remember { mutableStateOf("") }
+    var selectedPlace by remember { mutableStateOf<Place?>(null) }
+    val results = remember(query, vm.placesList) {
+        if (query.isBlank()) emptyList()
+        else vm.placesList.filter {
+            it.title.contains(query, true) || it.address.orEmpty().contains(query, true) ||
+                it.module.contains(query, true) || it.description.orEmpty().contains(query, true)
+        }.take(6)
+    }
+    val center = selectedPlace?.let { p ->
+        if (p.latitude != null && p.longitude != null) LatLng(p.latitude, p.longitude) else defaultCenter
+    } ?: defaultCenter
 
     Column(Modifier.fillMaxSize().background(c.bg)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            OsmMap(center, Modifier.fillMaxSize())
-            Box(
-                Modifier.align(Alignment.TopStart).statusBarsPadding().padding(16.dp)
-                    .clip(RoundedCornerShape(16.dp)).background(c.nav.copy(alpha = 0.92f)).padding(horizontal = 16.dp, vertical = 10.dp)
+            OsmMap(center, vm.placesList, Modifier.fillMaxSize())
+            Column(
+                Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(12.dp)
+                    .fillMaxWidth().clip(RoundedCornerShape(18.dp))
+                    .background(c.nav.copy(alpha = 0.96f)).padding(12.dp)
             ) {
-                Text("Карта" + if (cityName.isNotBlank()) " · $cityName" else "", color = c.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Карта · ${cityName.ifBlank { "Таджикистан" }}", color = c.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                OutlinedTextField(
+                    value = query, onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    label = { Text("Поиск мест и услуг") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp)
+                )
+                if (query.isNotBlank()) {
+                    if (results.isEmpty()) Text("Ничего не найдено среди добавленных мест.", color = c.sub, fontSize = 12.sp, modifier = Modifier.padding(8.dp))
+                    results.forEach { place ->
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .clickable { selectedPlace = place; query = place.title }
+                                .padding(horizontal = 8.dp, vertical = 7.dp)
+                        ) {
+                            Text(place.title, color = c.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(place.address ?: place.module, color = c.sub, fontSize = 11.sp)
+                        }
+                    }
+                } else {
+                    Text(
+                        if (vm.placesList.isEmpty()) "Места появятся здесь после добавления в каталог."
+                        else "На карте отмечено мест: ${vm.placesList.count { it.latitude != null && it.longitude != null }}",
+                        color = c.sub, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp)
+                    )
+                }
             }
             Text(
                 "© OpenStreetMap contributors",
@@ -88,7 +127,7 @@ fun MapScreen(vm: AppViewModel, nav: NavHostController) {
 }
 
 @Composable
-private fun OsmMap(center: LatLng, modifier: Modifier) {
+private fun OsmMap(center: LatLng, places: List<Place>, modifier: Modifier) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -98,10 +137,7 @@ private fun OsmMap(center: LatLng, modifier: Modifier) {
     }
 
     DisposableEffect(lifecycle, mapView) {
-        // MapView is created only after MapLibre initialization in remember{}.
-        // The lifecycle observer replays the current STARTED/RESUMED state on registration.
         mapView.onCreate(null)
-
         var destroyed = false
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -113,7 +149,6 @@ private fun OsmMap(center: LatLng, modifier: Modifier) {
             }
         }
         lifecycle.addObserver(observer)
-
         mapView.getMapAsync { m ->
             val builder = Style.Builder().let {
                 if (BuildConfig.MAP_STYLE_URL.isNotBlank()) it.fromUri(BuildConfig.MAP_STYLE_URL) else it.fromJson(FALLBACK_STYLE)
@@ -122,7 +157,6 @@ private fun OsmMap(center: LatLng, modifier: Modifier) {
             m.cameraPosition = CameraPosition.Builder().target(center).zoom(12.0).build()
             map = m
         }
-
         onDispose {
             lifecycle.removeObserver(observer)
             if (!destroyed) {
@@ -133,8 +167,21 @@ private fun OsmMap(center: LatLng, modifier: Modifier) {
     }
 
     LaunchedEffect(map, center) {
-        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(center, 12.0), 900)
+        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(center, if (center == LatLng(37.9114, 69.7840)) 12.0 else 15.0), 900)
     }
-
+    LaunchedEffect(map, places) {
+        val activeMap = map ?: return@LaunchedEffect
+        activeMap.clear()
+        places.forEach { place ->
+            val lat = place.latitude
+            val lon = place.longitude
+            if (lat != null && lon != null) {
+                activeMap.addMarker(
+                    MarkerOptions().position(LatLng(lat, lon)).title(place.title)
+                        .snippet(place.address ?: place.module)
+                )
+            }
+        }
+    }
     AndroidView(factory = { mapView }, modifier = modifier)
 }
