@@ -134,7 +134,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavHostController, onOpenSection: (String)
                 NavigationDrawerItem(
                     label = { Text("Уведомления") },
                     selected = false, icon = { Icon(Icons.Filled.Notifications, null) },
-                    onClick = { scope.launch { drawerState.close() }; onOpenSection("Уведомления") }
+                    onClick = { scope.launch { drawerState.close() }; nav.navigate("notifications") }
                 )
                 NavigationDrawerItem(
                     label = { Text("Настройки оформления") },
@@ -165,7 +165,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavHostController, onOpenSection: (String)
                     }
                     IconSquare(Icons.Filled.Search, "Поиск", filled = true) { onOpenSection("Поиск") }
                     Spacer(Modifier.width(8.dp))
-                    IconSquare(Icons.Filled.Notifications, "Уведомления") { onOpenSection("Уведомления") }
+                    IconSquare(Icons.Filled.Notifications, "Уведомления") { nav.navigate("notifications") }
                     Spacer(Modifier.width(8.dp))
                     IconSquare(Icons.Filled.Tune, "Оформление") { showSettings = true }
                 }
