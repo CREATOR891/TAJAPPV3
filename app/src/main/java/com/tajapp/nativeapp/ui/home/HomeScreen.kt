@@ -129,7 +129,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavHostController, onOpenSection: (String)
                 NavigationDrawerItem(
                     label = { Text("Жалобы и поддержка") },
                     selected = false, icon = { Icon(Icons.Filled.Flag, null) },
-                    onClick = { scope.launch { drawerState.close() }; onOpenSection("Жалобы и поддержка") }
+                    onClick = { scope.launch { drawerState.close() }; nav.navigate("reports") }
                 )
                 NavigationDrawerItem(
                     label = { Text("Уведомления") },
