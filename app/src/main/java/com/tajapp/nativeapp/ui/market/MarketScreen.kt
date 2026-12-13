@@ -149,7 +149,7 @@ fun MarketScreen(vm: AppViewModel, nav: NavHostController) {
                                 runCatching {
                                     val paths = selectedPhotos.mapIndexed { index, uri ->
                                         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                                            ?: error("Не удалось прочитать фотографию.")
+                                            ?: throw IllegalStateException("Не удалось прочитать фотографию.")
                                         require(bytes.size <= 8 * 1024 * 1024) { "Каждое фото должно быть меньше 8 МБ." }
                                         val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
                                         val ext = if (mime == "image/png") "png" else if (mime == "image/webp") "webp" else "jpg"
