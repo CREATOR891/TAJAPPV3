@@ -30,6 +30,7 @@ import com.tajapp.nativeapp.core.SoonScreen
 import com.tajapp.nativeapp.core.TajPalettes
 import com.tajapp.nativeapp.core.TajTheme
 import com.tajapp.nativeapp.ui.auth.LoginScreen
+import com.tajapp.nativeapp.ui.chat.ChatScreen
 import com.tajapp.nativeapp.ui.home.HomeScreen
 import com.tajapp.nativeapp.ui.intro.IntroScreen
 import com.tajapp.nativeapp.ui.map.MapScreen
@@ -89,6 +90,14 @@ fun TajApp(vm: AppViewModel = viewModel()) {
                     HomeScreen(vm, nav, onOpenSection = { nav.navigate(soonRoute(it)) })
                 }
                 composable("map") { MapScreen(vm, nav) }
+                composable("chats") {
+                    ChatScreen(null, "Сообщения", onBack = { nav.popBackStack() }, onOpenChat = { id, title -> nav.navigate("chat/$id/${Uri.encode(title)}") })
+                }
+                composable("chat/{conversationId}/{title}") { entry ->
+                    val id = entry.arguments?.getString("conversationId")
+                    val title = Uri.decode(entry.arguments?.getString("title").orEmpty())
+                    ChatScreen(id, title, onBack = { nav.popBackStack() }, onOpenChat = { nextId, nextTitle -> nav.navigate("chat/$nextId/${Uri.encode(nextTitle)}") })
+                }
                 composable("profile") {
                     ProfileScreen(vm, nav, onSignedOut = { nav.navigate("onboarding") { popUpTo(0) { inclusive = true } } })
                 }
