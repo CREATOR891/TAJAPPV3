@@ -32,6 +32,10 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalTaxi
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -44,10 +48,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -69,6 +79,7 @@ import com.tajapp.nativeapp.core.TajPalettes
 import com.tajapp.nativeapp.core.tajClickable
 import com.tajapp.nativeapp.goTab
 import com.tajapp.nativeapp.soonRoute
+import kotlinx.coroutines.launch
 
 private data class Module(val pre: String, val name: String, val icon: ImageVector)
 
@@ -89,11 +100,65 @@ fun HomeScreen(vm: AppViewModel, nav: NavHostController, onOpenSection: (String)
     val c = LocalTaj.current
     LaunchedEffect(Unit) { vm.loadHome() }
     var showSettings by remember { mutableStateOf(false) }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
 
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(drawerContainerColor = c.nav) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Text("TAJ APP", color = c.text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                    Text(vm.cityName.ifBlank { "Таджикистан" }, color = c.accentText, fontSize = 13.sp)
+                }
+                NavigationDrawerItem(
+                    label = { Text("Сообщения TAJ", fontWeight = FontWeight.Bold) },
+                    selected = false, icon = { Icon(Icons.Filled.Chat, null) },
+                    onClick = { scope.launch { drawerState.close() }; nav.navigate("chats") }
+                )
+                NavigationDrawerItem(
+                    label = { Text("Карта и поиск мест") },
+                    selected = false, icon = { Icon(Icons.Filled.Map, null) },
+                    onClick = { scope.launch { drawerState.close() }; nav.goTab("map") }
+                )
+                NavigationDrawerItem(
+                    label = { Text("TAJ MARKET") },
+                    selected = false, icon = { Icon(Icons.Filled.ShoppingBag, null) },
+                    onClick = { scope.launch { drawerState.close() }; onOpenSection("TAJ MARKET") }
+                )
+                NavigationDrawerItem(
+                    label = { Text("Жалобы и поддержка") },
+                    selected = false, icon = { Icon(Icons.Filled.Flag, null) },
+                    onClick = { scope.launch { drawerState.close() }; onOpenSection("Жалобы и поддержка") }
+                )
+                NavigationDrawerItem(
+                    label = { Text("Уведомления") },
+                    selected = false, icon = { Icon(Icons.Filled.Notifications, null) },
+                    onClick = { scope.launch { drawerState.close() }; onOpenSection("Уведомления") }
+                )
+                NavigationDrawerItem(
+                    label = { Text("Настройки оформления") },
+                    selected = false, icon = { Icon(Icons.Filled.Settings, null) },
+                    onClick = { scope.launch { drawerState.close() }; showSettings = true }
+                )
+                Spacer(Modifier.height(12.dp))
+                Text("СЕРВИСЫ", color = c.sub, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+                modules.forEach { module ->
+                    val label = if (module.pre.isEmpty()) module.name else module.pre + " " + module.name
+                    NavigationDrawerItem(
+                        label = { Text(label) }, selected = false, icon = { Icon(module.icon, null) },
+                        onClick = { scope.launch { drawerState.close() }; onOpenSection(label) }
+                    )
+                }
+            }
+        }
+    ) {
     Column(Modifier.fillMaxSize().background(c.bg)) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             item {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconSquare(Icons.Filled.Menu, "Открыть сервисы") { scope.launch { drawerState.open() } }
+                    Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text("TAJ APP", color = c.text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
                         if (vm.cityName.isNotBlank()) Text(vm.cityName, color = c.accentText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -158,6 +223,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavHostController, onOpenSection: (String)
             }
         }
         TajBottomBar("home", nav)
+    }
     }
 
     if (showSettings) {
