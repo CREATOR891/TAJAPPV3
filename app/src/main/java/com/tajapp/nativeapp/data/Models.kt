@@ -2,6 +2,7 @@ package com.tajapp.nativeapp.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class City(
@@ -17,7 +18,8 @@ data class Profile(
     @SerialName("phone_number") val phone: String? = null,
     @SerialName("selected_city_id") val cityId: String? = null,
     @SerialName("account_type") val accountType: String = "personal",
-    @SerialName("onboarding_completed") val onboardingCompleted: Boolean = false
+    @SerialName("onboarding_completed") val onboardingCompleted: Boolean = false,
+    @SerialName("onboarding_details") val onboardingDetails: JsonObject? = null
 )
 
 @Serializable
