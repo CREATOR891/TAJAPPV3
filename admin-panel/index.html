@@ -18,9 +18,10 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 <body><main class="wrap">
 <header class="brand"><div class="logo">T</div><div><h1>TAJ ADMIN</h1><p>ПАНЕЛЬ МОДЕРАЦИИ</p></div></header>
 <section id="login" class="panel login"><h2>Вход администратора</h2><p class="muted">Войдите через аккаунт TAJ APP. Доступ проверяется серверными правилами Supabase.</p>
-<label>Email</label><input id="email" class="field" type="email" autocomplete="username" placeholder="admin@example.com">
-<label>Пароль</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="Пароль аккаунта">
-<button id="loginBtn" style="width:100%">Войти в панель</button><div id="loginError" class="error"></div>
+<label>Email TAJ APP</label><input id="email" class="field" type="email" autocomplete="email" placeholder="admin@example.com">
+<button id="sendCode" style="width:100%">Получить код на почту</button>
+<label>Код из письма</label><input id="otp" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 цифр">
+<button id="loginBtn" class="secondary" style="width:100%">Подтвердить код и войти</button><div id="loginError" class="error"></div>
 </section>
 <section id="app" class="hidden">
 <div class="top panel"><div><b id="who"></b><div class="muted" style="font-size:12px">Подключено к TAJ APP • защищённый доступ по RLS</div></div><button id="logout" class="secondary">Выйти</button></div>
@@ -39,8 +40,9 @@ function photoUrl(path){return SUPABASE_URL+'/storage/v1/object/public/place-ima
 function showError(e){$('appError').textContent=e?.message||String(e)}
 async function sessionCheck(){const {data:{session}}=await db.auth.getSession();if(session)await enter(session.user)}
 async function enter(user){$('login').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=user.email||'Администратор';await refreshAll()}
-$('loginBtn').onclick=async()=>{ $('loginError').textContent='';const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){$('loginError').textContent=error.message;return}await enter(data.user)};
-$('logout').onclick=async()=>{await db.auth.signOut();$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value=''};
+$('sendCode').onclick=async()=>{ $('loginError').textContent='';const email=$('email').value.trim();if(!email){$('loginError').textContent='Введи email.';return}const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false}});if(error){$('loginError').textContent=error.message;return}$('loginError').textContent='Код отправлен на почту. Проверь входящие и спам.'};
+$('loginBtn').onclick=async()=>{ $('loginError').textContent='';const email=$('email').value.trim(),token=$('otp').value.trim();if(!email||!/^\\d{6}$/.test(token)){$('loginError').textContent='Введи email и 6-значный код.';return}const {data,error}=await db.auth.verifyOtp({email,token,type:'email'});if(error){$('loginError').textContent=error.message;return}await enter(data.user)};
+$('logout').onclick=async()=>{await db.auth.signOut();$('app').classList.add('hidden');$('login').classList.remove('hidden');$('otp').value=''};
 db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){$('app').classList.add('hidden');$('login').classList.remove('hidden')}});
 async function queryCount(table,filters=[]){let q=db.from(table).select('id',{count:'exact',head:true});for(const [k,v] of filters)q=q.eq(k,v);const {count,error}=await q;if(error)throw error;return count||0}
 async function refreshAll(){ $('appError').textContent='';try{$('pendingCount').textContent=await queryCount('market_listings',[['status','pending']]);$('reportsCount').textContent=await queryCount('user_reports',[['status','open']]);$('ticketsCount').textContent=await queryCount('support_tickets',[['status','open']]);await loadTab(currentTab)}catch(e){showError(e)}}
