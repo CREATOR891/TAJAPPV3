@@ -98,72 +98,17 @@ private fun OsmMap(center: LatLng, modifier: Modifier) {
     }
 
     DisposableEffect(lifecycle, mapView) {
-        // The map screen can be opened after the Activity has already received ON_CREATE.
-        // Therefore MapView.onCreate() must be called directly, not only from an observer.
+        // MapView is created only after MapLibre initialization in remember{}.
+        // The lifecycle observer replays the current STARTED/RESUMED state on registration.
         mapView.onCreate(null)
 
-        var started = false
-        var resumed = false
         var destroyed = false
-
-        fun pauseIfNeeded() {
-            if (resumed) {
-                mapView.onPause()
-                resumed = false
-            }
-        }
-
-        fun stopIfNeeded() {
-            pauseIfNeeded()
-            if (started) {
-                mapView.onStop()
-                started = false
-            }
-        }
-
-        fun destroyIfNeeded() {
-            stopIfNeeded()
-            if (!destroyed) {
-                mapView.onDestroy()
-                destroyed = true
-            }
-        }
-
-        // Catch up with the Activity lifecycle when this screen is entered later.
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            mapView.onStart()
-            started = true
-        }
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            if (!started) {
-                mapView.onStart()
-                started = true
-            }
-            mapView.onResume()
-            resumed = true
-        }
-
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> {
-                    if (!destroyed && !started) {
-                        mapView.onStart()
-                        started = true
-                    }
-                }
-                Lifecycle.Event.ON_RESUME -> {
-                    if (!destroyed && !resumed) {
-                        if (!started) {
-                            mapView.onStart()
-                            started = true
-                        }
-                        mapView.onResume()
-                        resumed = true
-                    }
-                }
-                Lifecycle.Event.ON_PAUSE -> pauseIfNeeded()
-                Lifecycle.Event.ON_STOP -> stopIfNeeded()
-                Lifecycle.Event.ON_DESTROY -> destroyIfNeeded()
+                Lifecycle.Event.ON_START -> if (!destroyed) mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> if (!destroyed) mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> if (!destroyed) mapView.onPause()
+                Lifecycle.Event.ON_STOP -> if (!destroyed) mapView.onStop()
                 else -> Unit
             }
         }
@@ -180,7 +125,10 @@ private fun OsmMap(center: LatLng, modifier: Modifier) {
 
         onDispose {
             lifecycle.removeObserver(observer)
-            destroyIfNeeded()
+            if (!destroyed) {
+                destroyed = true
+                mapView.onDestroy()
+            }
         }
     }
 
